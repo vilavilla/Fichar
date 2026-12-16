@@ -103,17 +103,10 @@ cat > $A/res/xml/widget_info.xml <<'EOF2'
     android:widgetCategory="home_screen" />
 EOF2
 
-cat > $A/res/drawable/bg_in.xml <<'EOF2'
+cat > $A/res/drawable/bg_glass.xml <<'EOF2'
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-  <solid android:color="#FF4A1C" /><corners android:radius="22dp" />
-</shape>
-EOF2
-
-cat > $A/res/drawable/bg_out.xml <<'EOF2'
-<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-  <solid android:color="#151515" /><corners android:radius="22dp" />
+  <solid android:color="#00000000" /><corners android:radius="22dp" />
 </shape>
 EOF2
 
@@ -123,18 +116,28 @@ cat > $A/res/layout/widget.xml <<'EOF2'
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="10dp"
-    android:background="@drawable/bg_in">
-  <TextView android:id="@+id/title"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="12dp"
+    android:background="@drawable/bg_glass">
+  <TextView android:id="@+id/dot"
       android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="Fichar entrada" android:textColor="#FFFFFF"
-      android:textSize="20sp" android:textStyle="bold" android:maxLines="1" />
-  <TextView android:id="@+id/sub"
-      android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="Toca para fichar" android:textColor="#FFFFFF"
-      android:alpha="0.9" android:textSize="13sp" android:maxLines="1" />
+      android:text="●" android:textSize="16sp" android:textColor="#FFFF4A1C"
+      android:layout_marginEnd="10dp" />
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+      android:layout_weight="1" android:orientation="vertical">
+    <TextView android:id="@+id/title"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Fichar entrada" android:textColor="#FFFFFF"
+        android:textSize="17sp" android:textStyle="bold" android:maxLines="1"
+        android:shadowColor="#80000000" android:shadowRadius="3" android:shadowDy="1" />
+    <TextView android:id="@+id/sub"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Toca para fichar" android:textColor="#E6FFFFFF"
+        android:textSize="13sp" android:maxLines="1"
+        android:shadowColor="#80000000" android:shadowRadius="3" android:shadowDy="1" />
+  </LinearLayout>
 </LinearLayout>
 EOF2
 
@@ -202,7 +205,7 @@ public class FicharWidget extends AppWidgetProvider {
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
     v.setTextViewText(R.id.title, open ? "Fichar salida" : "Fichar entrada");
     v.setTextViewText(R.id.sub, !hoy || last.isEmpty() ? "Toca para fichar" : (open ? "Dentro desde " + last : "Salida " + last));
-    v.setInt(R.id.root, "setBackgroundResource", open ? R.drawable.bg_out : R.drawable.bg_in);
+    v.setTextColor(R.id.dot, open ? 0xFF5DCAA5 : 0xFFFF4A1C); // rojo fuera, verde dentro
     Intent i = new Intent(c, FicharWidget.class).setAction(ACTION);
     PendingIntent pi = PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     v.setOnClickPendingIntent(R.id.root, pi);
