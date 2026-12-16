@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fichar</title>
+<meta name="theme-color" content="#ff4a1c">
+<meta name="claude:search" content="Control de horas de trabajo a partir de fotos del listado de fichajes. Se sube una foto de la pantalla de fichajes y la página lee las entradas y salidas, calcula las horas de cada día, de cada semana y del mes, y lleva la bolsa de horas extra o pendientes frente a un objetivo semanal. Cada día se puede marcar como festivo, vacaciones, baja, problema o recuperación de horas. Guarda todos los meses y años con un resumen anual, y deja apuntar la nómina de cada mes y el precio de la hora extra. Parecido a una hoja de horas o un registro de jornada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3ece8);--mut:light-dark(#6b6460,#a59a94);--line:light-dark(#e6e1de,#2e2522);--soft:light-dark(#f6f3f1,#1d1613);--acc:light-dark(#ff4a1c,#ff6a40);--good:light-dark(#0f7a4a,#4cc98a);--bad:light-dark(#c2261b,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>window.claude=window.claude||{use:async()=>null};window.SEED={"days": {"2026-11-09": {"t": [["08:00", "13:15"], ["14:04", "17:17"]]}, "2026-11-10": {"t": [["07:52", "13:12"], ["14:02", "17:12"]]}, "2026-11-11": {"t": [["07:50", "13:11"], ["13:57", "17:08"]]}, "2026-11-12": {"t": [["07:51", "13:07"], ["13:53", "17:05"]]}, "2026-11-13": {"t": [["07:31", "13:55"]]}, "2026-11-16": {"t": [["07:51", "13:08"], ["13:59", "17:06"]]}, "2026-11-17": {"t": [["07:55", "13:12"], ["14:00", "17:12"]]}, "2026-11-18": {"t": [["07:56", "13:30"], ["14:14", "17:10"]]}, "2026-11-19": {"t": [["08:07", "13:15"], ["14:05", "17:04"]]}, "2026-11-20": {"t": [["07:58", "13:17"], ["14:06", "17:02"]]}, "2026-11-23": {"t": [], "type": "baj", "note": "Permiso por fallecimiento de un familiar"}, "2026-11-24": {"t": [], "type": "baj", "note": "Permiso por fallecimiento de un familiar"}, "2026-11-25": {"t": [], "type": "baj", "note": "Permiso por fallecimiento de un familiar"}, "2026-11-26": {"t": [["08:06", "08:58"], ["11:18", "13:15"], ["14:00", "17:00"]]}, "2026-11-27": {"t": [["07:42", "14:04"]]}, "2026-11-30": {"t": [["07:34", "12:24"], ["14:04", "17:15"]]}, "2026-12-01": {"t": [["07:33", "13:18"]]}, "2026-12-02": {"t": [["12:28", "18:02"]]}, "2026-12-03": {"t": [["07:32", "14:15"], ["15:10", "17:18"]]}, "2026-12-04": {"t": [], "type": "vac"}, "2026-12-07": {"t": [["07:26", "13:45"], ["14:30", "17:54"]]}, "2026-12-08": {"t": [], "type": "fes", "note": "Inmaculada Concepción"}, "2026-12-09": {"t": [["07:29", "12:38"], ["14:15", "18:20"]]}, "2026-12-10": {"t": [["07:25", "12:40"], ["14:14", "18:04"]]}, "2026-12-11": {"t": [["07:26", "13:21"], ["14:06", "17:17"]]}, "2026-12-14": {"t": [["07:30", "12:51"], ["14:17", "18:00"]], "note": "Salida corregida a mano (el sistema marcaba 12:51)"}, "2026-12-15": {"t": [["07:29", "13:06"], ["13:49", "17:52"]], "note": "Falta fichar la salida"}, "2026-12-16": {"t": [["07:31", "13:00"]]}}, "cfg": {"semana": 40, "dias": 5, "inicio": "2026-11-08", "precio": null}, "meses": {}};</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--acc);color:#fff;padding:22px 0 26px}
+.top .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(34px,6vw,52px)}
+.nav{display:flex;align-items:center;gap:8px}
+.nav button{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff;width:44px;padding:0;font-size:20px}
+.nav b{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-size:26px;min-width:8.5em;text-align:center}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:20px}
+.fig{border-top:2px solid rgba(255,255,255,.5);padding-top:8px}
+.fig span{display:block;font-size:14px;opacity:.9}
+.fig .big{font-size:clamp(30px,5vw,44px)}
+.fig small{font-size:13px;opacity:.85}
+.up{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.fich{margin-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;background:rgba(0,0,0,.14);border-radius:16px;padding:14px}
+#fBtn{grid-column:1/-1;min-height:72px;border-radius:14px;border:0;background:#fff;color:#111;font:800 30px/1 "Sofia Sans Condensed",system-ui,sans-serif}
+#fBtn.out{background:#111;color:#fff}
+#fHoy{font-size:15px}#fHoy b{font-size:17px}
+#fUndo{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.up,#imp{display:none!important}
+.up label{background:#fff;color:#111;border-radius:10px;min-height:48px;display:inline-flex;align-items:center;padding:0 18px;font-weight:600;cursor:pointer}
+.up label:focus-within{outline:3px solid #111}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.up button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+#st{margin-top:10px;font-size:15px;min-height:1.5em}
+</style>
+<header class="top"><div class="wrap">
+ <div class="row">
+  <h1>Control de horas</h1>
+  <div class="nav"><button id="prev" aria-label="Mes anterior">‹</button><b id="mes"></b><button id="next" aria-label="Mes siguiente">›</button></div>
+ </div>
+ <div class="fich" id="fichar">
+  <button id="fBtn">Fichar entrada</button>
+  <div id="fHoy">Hoy aún no has fichado</div>
+  <button id="fUndo" hidden>Deshacer</button>
+ </div>
+ <div class="figs">
+  <div class="fig"><span>Trabajadas este mes</span><div class="big" id="fW">–</div><small id="fD"></small></div>
+  <div class="fig"><span>Objetivo de días ya pasados</span><div class="big" id="fT">–</div><small id="fTd"></small></div>
+  <div class="fig"><span>Bolsa de este mes</span><div class="big" id="fM">–</div><small id="fMd">extra (+) o por recuperar (−)</small></div>
+ </div>
+ <div class="up">
+  <label>Subir foto de fichajes<input type="file" id="foto" accept="image/*" multiple></label>
+  <button id="word">Descargar Word del mes</button>
+ </div>
+ <div id="st"></div>
+</div></header>
+
+<style>
+#imp{display:none;background:var(--soft);border-bottom:1px solid var(--line);padding:18px 0}
+#imp h2{font-size:28px;margin-bottom:6px}
+#imp table{border-collapse:collapse;width:100%;margin:8px 0 12px}
+#imp td,#imp th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;font-size:15px}
+#imp input{width:7.2em;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.warn{color:var(--bad);font-weight:600}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<section id="imp"><div class="wrap">
+ <h2>Revisa lo que he leído</h2>
+ <p id="impTxt"></p>
+ <div style="overflow-x:auto"><table><thead><tr><th>Día</th><th>Entrada</th><th>Salida</th><th>Horas</th></tr></thead><tbody id="impRows"></tbody></table></div>
+ <div class="btns"><button class="pri" id="impOk">Añadir al mes</button><button id="impNo">Descartar</button></div>
+</div></section>
+
+<style>
+.sec{padding:26px 0 8px}
+.sec h2{font-size:30px;margin-bottom:12px}
+.wk{display:grid;grid-template-columns:7.5em minmax(0,1fr) 9em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.wk .lab{font-weight:600}
+.wk .lab small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.bar{position:relative;height:26px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);opacity:.85}
+.bar i.x{background:var(--acc);opacity:1}
+.bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--acc)}
+.wk .n{text-align:right;font-variant-numeric:tabular-nums}
+.wk .n small{display:block;font-size:13px}
+@media(max-width:560px){.wk{grid-template-columns:minmax(0,1fr) auto}.wk .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<style>
+.pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;align-items:end}
+.pay label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.pay input{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px;width:100%}
+.pay .o span{display:block;font-size:14px;color:var(--mut)}
+.pay .o b{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-size:30px;font-weight:800}
+.note{color:var(--mut);font-size:14px;margin:10px 0 0}
+</style>
+<section class="sec"><div class="wrap">
+ <h2>Sueldo del mes</h2>
+ <div class="pay">
+  <label>Nómina de este mes (€)<input type="number" id="pSue" inputmode="decimal" min="0" step="0.01" placeholder="Cuando lo sepas"></label>
+  <label>Precio hora extra (€/h)<input type="number" id="pPre" inputmode="decimal" min="0" step="0.01" placeholder="Si te las pagan"></label>
+  <div class="o"><span>Horas extra del mes en €</span><b id="pEx">–</b></div>
+  <div class="o"><span>Total estimado</span><b id="pTot">–</b></div>
+  <div class="o"><span>Te sale la hora a</span><b id="pHr">–</b></div>
+ </div>
+ <p class="note">Cada mes guarda su propia nómina. El precio de la hora extra vale para todos los meses; si las horas extra se recuperan en días libres en vez de cobrarse, déjalo vacío.</p>
+</div></section>
+
+<section class="sec"><div class="wrap">
+ <h2>Semanas</h2>
+ <div id="wks"></div>
+</div></section>
+
+<style>
+.days details{border-bottom:1px solid var(--line)}
+.days summary{list-style:none;display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.6em 4.8em;gap:10px;align-items:center;padding:10px 4px;cursor:pointer;min-height:52px}
+.days summary::-webkit-details-marker{display:none}
+.days .d b{font-family:"Sofia Sans Condensed",system-ui,sans-serif;font-size:22px}
+.days .d small{display:block;color:var(--mut);font-size:13px}
+.days .t{font-size:15px;font-variant-numeric:tabular-nums}
+.days .h,.days .df{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.tag{display:inline-block;font-size:13px;border-radius:999px;padding:1px 9px;margin-right:6px;background:var(--soft);border:1px solid var(--line)}
+.tag.fes{background:#ffe1d6;color:#7a1d00;border-color:#ffc3ad}
+.tag.vac{background:#d9f0ff;color:#0b4566;border-color:#b5e0fb}
+.tag.baj{background:#ece4ff;color:#3b2479;border-color:#d8c9ff}
+.tag.pro{background:#fff0c2;color:#6b4a00;border-color:#ffe08a}
+.tag.rec{background:#dcf5e7;color:#0d5a35;border-color:#b6e8cc}
+.tag.al{background:transparent;color:var(--bad);border-color:var(--bad)}
+.we summary{opacity:.55}.fu summary{opacity:.4}
+.ed{padding:4px 4px 16px;display:grid;gap:10px}
+.ed .tr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ed input[type=time]{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+.ed select,.ed input[type=text]{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px;width:100%;max-width:420px}
+.ed .x{width:44px;padding:0}
+.ed label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+@media(max-width:520px){.days summary{grid-template-columns:4.4em minmax(0,1fr) 4.2em;}.days .df{grid-column:3;grid-row:2}.days .t{grid-row:1/3}}
+</style>
+<section class="sec days"><div class="wrap">
+ <h2>Días</h2>
+ <div id="days"></div>
+</div></section>
+
+<style>
+.cfg{padding:26px 0 40px}
+.cfg h2{font-size:30px;margin-bottom:10px}
+.cfg .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:760px}
+.cfg label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.cfg input{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+.cfg ul{color:var(--mut);font-size:15px;padding-left:1.2em;max-width:760px}
+</style>
+<style>
+.yh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.yh h2{margin:0}
+.yh button{width:44px;padding:0;font-size:20px}
+#ytab{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#ytab th,#ytab td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+#ytab th:first-child,#ytab td:first-child{text-align:left}
+#ytab th{font-size:14px;color:var(--mut);font-weight:500}
+#ytab tbody tr{cursor:pointer}
+#ytab tbody tr:hover{background:var(--soft)}
+#ytab tr.cur td:first-child{font-weight:700;color:var(--acc)}
+#ytab tr.dim{opacity:.45}
+#ytab tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+</style>
+<section class="sec"><div class="wrap">
+ <div class="yh"><h2>Resumen del año <span id="yr"></span></h2><button id="yprev" aria-label="Año anterior">‹</button><button id="ynext" aria-label="Año siguiente">›</button></div>
+ <div class="scroll"><table id="ytab"><thead><tr><th>Mes</th><th>Trabajadas</th><th>Objetivo</th><th>Diferencia</th><th>Nómina</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+ <p class="note">Toca un mes para abrirlo. Todo queda guardado: puedes ir a cualquier mes o año con las flechas.</p>
+</div></section>
+
+<style>
+.bk{padding:10px 0 4px}
+.bk textarea{width:100%;min-height:120px;font:13px/1.4 monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink)}
+</style>
+<section class="sec bk"><div class="wrap">
+ <h2>Copia de seguridad</h2>
+ <p class="note">Tus fichajes se guardan solo en este móvil. Copia este texto de vez en cuando y guárdalo (por ejemplo, mándatelo por WhatsApp o correo). Para recuperarlo, pégalo aquí y pulsa Restaurar.</p>
+ <textarea id="bkTxt" aria-label="Datos de la copia"></textarea>
+ <div class="btns" style="margin-top:10px"><button class="pri" id="bkCopy">Copiar mis datos</button><button id="bkLoad">Restaurar</button></div>
+</div></section>
+
+<section class="cfg"><div class="wrap">
+ <h2>Ajustes y tipos de día</h2>
+ <div class="g">
+  <label>Horas por semana<input type="number" id="cSem" min="1" max="80" step="0.5"></label>
+  <label>Días laborables por semana<input type="number" id="cDias" min="1" max="7" step="1"></label>
+  <label>Contar desde<input type="date" id="cIni"></label>
+ </div>
+ <ul>
+  <li>La bolsa es <b>de cada mes</b>: lo que sobra o falta en un mes no pasa al siguiente.</li>
+  <li><b>Normal</b>: el objetivo del día es la parte proporcional de la semana (40 h / 5 días = 8 h). Lo que pases suma a la bolsa y lo que falte resta. Un día solo resta cuando ya ha pasado: hoy y los días que quedan de la semana no te descuentan nada (hoy solo suma si haces más de la jornada).</li>
+  <li><b>Festivo</b>, <b>Vacaciones</b> y <b>Baja / permiso</b>: el objetivo de ese día es 0, así que no te descuenta horas.</li>
+  <li><b>Recupero horas</b>: día libre o salida antes a cuenta de las horas extra. Cuenta el objetivo normal, así que gasta horas de la bolsa.</li>
+  <li><b>Problema</b>: incidencia (olvido de fichaje, avería, etc.). Cuenta normal y queda marcado con una nota para que lo revises.</li>
+  <li>Los sábados y domingos tienen objetivo 0: lo que trabajes es todo extra. Un día laborable pasado sin fichajes ni tipo aparece como <b>Sin fichajes</b>.</li>
+ </ul>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DS=["dom","lun","mar","mié","jue","vie","sáb"];
+const TIP={"":"Normal",fes:"Festivo",vac:"Vacaciones",baj:"Baja / permiso",rec:"Recupero horas",pro:"Problema"};
+const ZERO={fes:1,vac:1,baj:1};
+let days={},meses={},cfg={semana:40,dias:5,inicio:"2026-12-01",precio:null},db=null,pend=null;
+function mk(y,m){return y+"-"+String(m+1).padStart(2,"0")}
+function eur(n){return n==null||isNaN(n)?"–":n.toLocaleString("es-ES",{style:"currency",currency:"EUR"})}
+const now=new Date(),TODAY=key(now.getFullYear(),now.getMonth(),now.getDate());
+let vy=now.getFullYear(),vm=now.getMonth();
+const open=new Set();
+try{const l=JSON.parse(localStorage.getItem("horas-local")||"null");if(l){days=l.days||{};meses=l.meses||{};cfg=Object.assign(cfg,l.cfg||{})}else if(window.SEED){days=SEED.days;meses=SEED.meses;cfg=Object.assign(cfg,SEED.cfg)}}catch(e){}
+
+function key(y,m,d){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+function parse(k){const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function tm(s){const m=/^(\d{1,2}):(\d{2})/.exec(s||"");return m?+m[1]*60+ +m[2]:null}
+function hd(min){return (min/60).toFixed(2).replace(".",",")}
+function sg(min){const v=Math.round(min);return (v>0?"+":v<0?"−":"")+hd(Math.abs(v))}
+function hm(min){const a=Math.abs(Math.round(min));return (min<0?"−":"")+Math.floor(a/60)+" h "+String(a%60).padStart(2,"0")+" min"}
+function dayTarget(){return cfg.semana/cfg.dias*60}
+
+function calc(k){
+ const r=days[k]||{},dt=parse(k),wd=dt.getDay();
+ let w=0,bad=false;
+ for(const t of r.t||[]){const a=tm(t[0]),b=tm(t[1]);if(a!=null&&b==null&&k<TODAY)bad=true;if(a==null||b==null)continue;if(b<=a){bad=true;continue}w+=b-a}
+ const lab=cfg.dias>=7||(wd>=1&&wd<=cfg.dias);
+ const counted=k>=cfg.inicio&&k<=TODAY;
+ const full=k>=cfg.inicio&&lab&&!ZERO[r.type]?dayTarget():0;
+ // Solo restan los días ya pasados. Hoy nunca resta: cuenta como objetivo lo que lleves (máx. el día completo), así solo suma si haces extra.
+ let tg=0;if(counted)tg=k<TODAY?full:Math.min(full,w);
+ const none=counted&&lab&&!r.type&&!(r.t||[]).length&&k<TODAY;
+ return{w:counted||w?w:0,tg,full,diff:(k>=cfg.inicio?w:0)-tg,bad,none,lab,fut:k>TODAY,today:k===TODAY,pre:k<cfg.inicio};
+}
+function sumRange(ks){let w=0,t=0;for(const k of ks){const c=calc(k);if(c.pre)continue;w+=c.w;t+=c.tg}return{w,t,d:w-t}}
+function monthKeys(y,m){const n=new Date(y,m+1,0).getDate();return Array.from({length:n},(_,i)=>key(y,m,i+1))}
+
+function render(){
+ $("#mes").textContent=MES[vm][0].toUpperCase()+MES[vm].slice(1)+" "+vy;
+ const ks=monthKeys(vy,vm),s=sumRange(ks);
+ const worked=ks.filter(k=>(days[k]?.t||[]).length).length;
+ const flags=ks.filter(k=>{const c=calc(k);return c.none||c.bad}).length;
+ $("#fW").textContent=hd(s.w)+" h";$("#fD").textContent=worked+" días fichados"+(flags?" · "+flags+" por revisar":"");
+ $("#fT").textContent=hd(s.t)+" h";
+ let full=0;for(const k of ks)full+=calc(k).full;
+ const rest=Math.max(0,full-s.w);
+ $("#fTd").textContent="de "+hd(full)+" h que tiene el mes";
+ $("#fM").textContent=sg(s.d)+" h";
+ $("#fMd").textContent=hm(s.d)+" · solo "+MES[vm];
+
+ // weeks
+ const first=parse(ks[0]),start=new Date(first);start.setDate(first.getDate()-((first.getDay()+6)%7));
+ let html="";const last=parse(ks[ks.length-1]);
+ for(let d=new Date(start);d<=last;d.setDate(d.getDate()+7)){
+  const wk=[];for(let i=0;i<7;i++){const x=new Date(d);x.setDate(d.getDate()+i);wk.push(key(x.getFullYear(),x.getMonth(),x.getDate()))}
+  const r=sumRange(wk);const e=parse(wk[6]);
+  const max=Math.max(r.w,r.t,cfg.semana*60)*1.15||1;
+  const base=Math.min(r.w,r.t),ex=Math.max(0,r.w-r.t);
+  html+=`<div class="wk"><div class="lab">${d.getDate()} ${MES[d.getMonth()].slice(0,3)} – ${e.getDate()} ${MES[e.getMonth()].slice(0,3)}<small>objetivo ${hd(r.t)} h</small></div>
+  <div class="bar"><i style="width:${(r.t?base:r.w)/max*100}%"></i>${r.t?`<i class="x" style="left:${base/max*100}%;width:${ex/max*100}%"></i>`:""}<u style="left:${r.t/max*100}%"></u></div>
+  <div class="n">${hd(r.w)} h<small class="${r.d>=0?"pos":"neg"}">${sg(r.d)} h</small></div></div>`;
+ }
+ $("#wks").innerHTML=html;
+ renderPay(s);renderYear();
+ renderDays(ks);
+ try{localStorage.setItem("horas-local",JSON.stringify({days,cfg,meses}))}catch(e){}
+ $("#cSem").value=cfg.semana;$("#cDias").value=cfg.dias;$("#cIni").value=cfg.inicio;
+}
+function rowSum(k){
+ const r=days[k]||{},c=calc(k),dt=parse(k);
+ const tr=(r.t||[]).map(t=>esc(t[0])+"–"+esc(t[1])).join(" · ");
+ let tags="";if(r.type)tags+=`<span class="tag ${r.type}">${TIP[r.type]}</span>`;
+ if(c.bad)tags+=`<span class="tag al">Salida a revisar</span>`;if(c.none)tags+=`<span class="tag al">Sin fichajes</span>`;
+ if(r.note)tags+=`<span class="tag">${esc(r.note)}</span>`;
+ return`<span class="d"><b>${dt.getDate()}</b><small>${DS[dt.getDay()]}</small></span><span class="t">${tags}${tr||(c.lab&&!c.fut&&!r.type?"":"")}</span><span class="h">${c.w?hd(c.w):""}</span><span class="df ${c.diff>=0?"pos":"neg"}">${c.pre||(c.fut&&!c.w)||(!c.tg&&!c.w)?"":sg(c.diff)}</span>`;
+}
+function renderDays(ks){
+ const ae=document.activeElement;
+ if(ae&&ae.closest&&ae.closest(".ed")){
+  // Se está editando: actualizo solo los resúmenes, sin tocar los campos.
+  for(const d of document.querySelectorAll("#days details")){const s=d.querySelector("summary");if(s)s.innerHTML=rowSum(d.dataset.k)}
+  return;
+ }
+ $("#days").innerHTML=ks.map(k=>{const c=calc(k),r=days[k]||{};
+  return`<details data-k="${k}" class="${!c.lab?"we":""} ${c.fut?"fu":""}" ${open.has(k)?"open":""}><summary>${rowSum(k)}</summary>
+  <div class="ed"><label>Tipo de día<select data-f="type">${Object.entries(TIP).map(([v,n])=>`<option value="${v}" ${(r.type||"")===v?"selected":""}>${n}</option>`).join("")}</select></label>
+  ${(r.t||[]).map((t,i)=>`<div class="tr"><input type="time" data-i="${i}" data-j="0" value="${esc(t[0])}" aria-label="Entrada"> a <input type="time" data-i="${i}" data-j="1" value="${esc(t[1])}" aria-label="Salida"><button class="x" data-del="${i}" aria-label="Quitar tramo">×</button></div>`).join("")}
+  <div class="tr"><button data-add>+ Añadir tramo</button></div>
+  <label>Nota<input type="text" data-f="note" value="${esc(r.note||"")}" placeholder="Ej.: olvidé fichar la salida"></label></div></details>`}).join("");
+}
+function renderPay(s){
+ const m=meses[mk(vy,vm)]||{},sue=typeof m.sueldo==="number"?m.sueldo:null,pre=typeof cfg.precio==="number"?cfg.precio:null;
+ const a=document.activeElement;
+ if(a!==$("#pSue"))$("#pSue").value=sue??"";
+ if(a!==$("#pPre"))$("#pPre").value=pre??"";
+ const ex=pre!=null?Math.max(0,s.d)/60*pre:null;
+ $("#pEx").textContent=pre!=null?eur(ex):"–";
+ $("#pTot").textContent=sue!=null?eur(sue+(ex||0)):"–";
+ $("#pHr").textContent=sue!=null&&s.w>0?eur(sue/(s.w/60))+"/h":"–";
+}
+function renderYear(){
+ $("#yr").textContent=vy;
+ let tw=0,tt=0,ts=0,rows="";
+ for(let m=0;m<12;m++){
+  const ks=monthKeys(vy,m),r=sumRange(ks),sue=(meses[mk(vy,m)]||{}).sueldo;
+  const fut=ks[0]>TODAY,pre=ks[ks.length-1]<cfg.inicio,has=ks.some(k=>days[k]);
+  const dim=(fut||pre)&&!has&&typeof sue!=="number";
+  tw+=r.w;tt+=r.t;if(typeof sue==="number")ts+=sue;
+  rows+=`<tr data-m="${m}" class="${m===vm?"cur":""} ${dim?"dim":""}"><td>${MES[m][0].toUpperCase()+MES[m].slice(1)}</td><td>${dim?"":hd(r.w)}</td><td>${dim?"":hd(r.t)}</td><td class="${r.d>=0?"pos":"neg"}">${dim?"":sg(r.d)}</td><td>${typeof sue==="number"?eur(sue):""}</td></tr>`;
+ }
+ $("#ytab tbody").innerHTML=rows;
+ $("#ytab tfoot").innerHTML=`<tr><td>Total ${vy}</td><td>${hd(tw)}</td><td>${hd(tt)}</td><td class="${tw-tt>=0?"pos":"neg"}">${sg(tw-tt)}</td><td>${ts?eur(ts):""}</td></tr>`;
+}
+$("#ytab").addEventListener("click",e=>{const tr=e.target.closest("tbody tr");if(!tr)return;vm=+tr.dataset.m;render();document.querySelector(".top").scrollIntoView({behavior:"smooth"})});
+$("#yprev").onclick=()=>{vy--;render()};
+$("#ynext").onclick=()=>{vy++;render()};
+$("#pSue").onchange=e=>{const k=mk(vy,vm),v=parseFloat(String(e.target.value).replace(",","."));
+ const m=Object.assign({},meses[k]);if(v>=0)m.sueldo=v;else delete m.sueldo;meses[k]=m;render();
+ if(db){const ref=db.doc("meses/"+k);(Object.keys(m).length?ref.set(m):ref.delete()).catch(err=>st("No se pudo guardar la nómina: "+(err.message||err.code)))}};
+$("#pPre").onchange=e=>{const v=parseFloat(String(e.target.value).replace(",","."));cfg.precio=v>=0?v:null;saveCfg()};
+
+const timers={},pendK=new Set();
+function save(k){
+ const r=days[k];if(r&&!r.type&&!(r.t||[]).length&&!r.note)delete days[k];
+ render();
+ if(!db)return;clearTimeout(timers[k]);pendK.add(k);
+ timers[k]=setTimeout(async()=>{try{const ref=db.doc("dias/"+k);days[k]?await ref.set(days[k]):await ref.delete()}catch(e){st("No se pudo guardar: "+(e.message||e.code))}finally{setTimeout(()=>pendK.delete(k),1500)}},500);
+}
+function saveCfg(){render();if(db)db.doc("ajustes/general").set(cfg).catch(()=>{})}
+function st(t){$("#st").textContent=t}
+
+$("#days").addEventListener("toggle",e=>{const d=e.target;if(d.tagName!=="DETAILS")return;d.open?open.add(d.dataset.k):open.delete(d.dataset.k)},true);
+function onEdit(e){
+ const d=e.target.closest("details");if(!d)return;const k=d.dataset.k;const r=days[k]=Object.assign({t:[]},days[k]);r.t=[...(r.t||[])].map(x=>[...x]);
+ const f=e.target.dataset.f;
+ if(f)r[f]=e.target.value;else if(e.target.dataset.i!=null){const i=+e.target.dataset.i;if(!r.t[i])return;r.t[i][+e.target.dataset.j]=e.target.value}else return;
+ save(k);
+}
+$("#days").addEventListener("change",onEdit);
+$("#days").addEventListener("input",e=>{if(e.target.type==="time")onEdit(e)});
+$("#days").addEventListener("focusout",()=>setTimeout(()=>{const a=document.activeElement;if(!(a&&a.closest&&a.closest(".ed")))render()},50));
+$("#days").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const k=b.closest("details").dataset.k;
+ const r=days[k]=Object.assign({t:[]},days[k]);r.t=[...(r.t||[])];
+ if(b.hasAttribute("data-add")){const l=r.t[r.t.length-1];r.t.push(l?[l[1]||"14:00",""]:["07:30","13:00"])}
+ else if(b.dataset.del!=null)r.t.splice(+b.dataset.del,1);
+ save(k);
+});
+$("#prev").onclick=()=>{vm--;if(vm<0){vm=11;vy--}render()};
+$("#next").onclick=()=>{vm++;if(vm>11){vm=0;vy++}render()};
+$("#cSem").onchange=e=>{const v=parseFloat(e.target.value);if(v>0){cfg.semana=v;saveCfg()}};
+$("#cDias").onchange=e=>{const v=parseInt(e.target.value);if(v>=1&&v<=7){cfg.dias=v;saveCfg()}};
+$("#cIni").onchange=e=>{if(e.target.value){cfg.inicio=e.target.value;saveCfg()}};
+
+// --- foto ---
+function shrink(file){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):ko(new Error("imagen")),"image/jpeg",.88);URL.revokeObjectURL(img.src)};img.onerror=()=>ko(new Error("No se pudo abrir la imagen"));img.src=URL.createObjectURL(file)})}
+const PROMPT=`Esta foto muestra un listado de fichajes (por ejemplo SAP "Listado de fichajes") con columnas Fecha, Entrada, Salida y T. Horas. Las filas con un icono junto a la fecha y el total en negrita son subtotales: ignóralas. Una fecha puede tener varias filas (tramos) de entrada y salida.
+Devuelve SOLO JSON con esta forma: {"dias":[{"fecha":"AAAA-MM-DD","tramos":[{"entrada":"HH:MM","salida":"HH:MM"}]}]}
+Copia las horas exactamente como aparecen (sin segundos). Si una salida es anterior o igual a su entrada, cópiala igual: la persona la revisará. Si un dígito no se lee, pon tu mejor lectura coherente con la columna T. Horas (horas decimales = salida − entrada). No inventes días.`;
+const samP=claude.use("sample");
+function withTO(p,ms,msg){return Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new Error(msg)),ms))])}
+function pickJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("respuesta sin datos");return JSON.parse(t.slice(a,b+1))}
+$("#foto").onchange=async e=>{
+ const files=[...e.target.files];e.target.value="";if(!files.length)return;
+ st("Preparando "+files.length+" foto(s)…");
+ let sample=null;
+ try{sample=await withTO(samP,20000,"sin respuesta")}catch(_){}
+ if(!sample){st("Esta vista no puede leer fotos. Abre la página desde claude.ai (no desde la vista previa del chat) y vuelve a probar.");return}
+ const out={};let fails=0,lastErr="";
+ for(let i=0;i<files.length;i++){
+  st("Leyendo foto "+(i+1)+" de "+files.length+"… (puede tardar unos segundos)");
+  try{
+   let blob;try{blob=await shrink(files[i])}catch(_){blob=files[i]}
+   const r=await withTO(sample(PROMPT,{images:[blob],modelTier:"default"}),120000,"tardó demasiado");
+   const v=pickJSON(r.text||"");
+   for(const d of (v&&v.dias)||[]){if(!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||""))continue;out[d.fecha]=(d.tramos||[]).map(t=>[String(t.entrada||"").slice(0,5),String(t.salida||"").slice(0,5)])}
+  }catch(err){fails++;lastErr=err.code==="not_granted"?"no se dio permiso para usar Claude":err.code==="rate_limited"?"demasiadas peticiones, espera un minuto":(err.message||err.code||"error")}
+ }
+ const ks=Object.keys(out).sort();
+ if(!ks.length){st("No he podido leer las fotos ("+lastErr+").");return}
+ if(fails)st(fails+" foto(s) no se pudieron leer ("+lastErr+").");else st("");
+ pend=out;showImp();
+};
+function showImp(){
+ const ks=Object.keys(pend).sort();let html="",bad=0;
+ for(const k of ks)pend[k].forEach((t,i)=>{const a=tm(t[0]),b=tm(t[1]);const ok=a!=null&&b!=null&&b>a;if(!ok)bad++;
+  html+=`<tr><td>${i?"":parse(k).toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}</td><td><input type="time" data-k="${k}" data-i="${i}" data-j="0" value="${esc(t[0])}"></td><td><input type="time" data-k="${k}" data-i="${i}" data-j="1" value="${esc(t[1])}"></td><td class="${ok?"":"warn"}">${ok?hd(b-a):"revisa"}</td></tr>`});
+ $("#impRows").innerHTML=html;
+ $("#impTxt").textContent=ks.length+" días encontrados."+(bad?" Hay "+bad+" tramo(s) con la salida antes de la entrada (falta un fichaje): corrige la hora o se marcará para revisar.":" Si algo no cuadra, corrígelo aquí antes de añadir.");
+ $("#imp").style.display="block";$("#imp").scrollIntoView({behavior:"smooth"});
+}
+$("#impRows").addEventListener("change",e=>{const t=e.target;pend[t.dataset.k][+t.dataset.i][+t.dataset.j]=t.value;showImp()});
+$("#impNo").onclick=()=>{pend=null;$("#imp").style.display="none"};
+$("#impOk").onclick=()=>{
+ const ks=Object.keys(pend);for(const k of ks){days[k]=Object.assign({},days[k],{t:pend[k]});save(k)}
+ const f=parse(ks.sort()[ks.length-1]);vy=f.getFullYear();vm=f.getMonth();
+ pend=null;$("#imp").style.display="none";render();st(ks.length+" días añadidos.");
+};
+
+// --- Word ---
+$("#word").onclick=async()=>{
+ const ks=monthKeys(vy,vm),s=sumRange(ks),t=MES[vm]+" "+vy;
+ const rows=ks.map(k=>{const r=days[k]||{},c=calc(k),dt=parse(k);if(!c.lab&&!c.w&&!r.type)return"";
+  return`<tr><td>${DS[dt.getDay()]} ${dt.getDate()}</td><td>${esc(TIP[r.type||""])}${c.none?" (sin fichajes)":""}${c.bad?" (salida a revisar)":""}</td><td>${(r.t||[]).map(x=>esc(x[0])+"–"+esc(x[1])).join("<br>")}</td><td align=right>${c.w?hd(c.w):""}</td><td align=right>${c.tg?hd(c.tg):""}</td><td align=right>${c.pre||(!c.tg&&!c.w)?"":sg(c.diff)}</td><td>${esc(r.note||"")}</td></tr>`}).join("");
+ const all=[];{let d=parse(cfg.inicio);const end=parse(TODAY);while(d<=end){all.push(key(d.getFullYear(),d.getMonth(),d.getDate()));d.setDate(d.getDate()+1)}}
+ const b=sumRange(all);
+ const doc=`<html><head><meta charset="utf-8"><title>Horas ${t}</title><style>body{font-family:Calibri,Arial;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;font-size:10.5pt}th{background:#ff4a1c;color:#fff;text-align:left}</style></head><body>
+ <h1>Control de horas · ${t}</h1>
+ <p>Trabajadas: <b>${hd(s.w)} h</b> · Objetivo: <b>${hd(s.t)} h</b> · Diferencia del mes: <b>${sg(s.d)} h</b> (${cfg.semana} h/semana)${typeof (meses[mk(vy,vm)]||{}).sueldo==="number"?" · Nómina: <b>"+eur(meses[mk(vy,vm)].sueldo)+"</b>":""}</p>
+ <table><tr><th>Día</th><th>Tipo</th><th>Tramos</th><th>Horas</th><th>Objetivo</th><th>Dif.</th><th>Nota</th></tr>${rows}</table></body></html>`;
+ const dl=await claude.use("downloads");if(!dl){st("La descarga no está disponible en esta vista.");return}
+ const name="Horas "+MES[vm]+" "+vy+".doc";
+ try{await dl.save({filename:name,data:new Blob(["﻿"+doc],{type:"application/msword"})})}
+ catch(e){try{await dl.save({filename:name,data:"﻿"+doc})}catch(e2){st("No se descargó el archivo.")}}
+};
+
+// --- fichar ---
+function nowKey(){const d=new Date();return key(d.getFullYear(),d.getMonth(),d.getDate())}
+function nowHM(){const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")} // segundos fuera: minuto hacia abajo, como SAP
+let lastMark=null;
+function renderFich(){
+ const k=nowKey(),t=(days[k]?.t)||[],last=t[t.length-1],dentro=last&&last[0]&&!last[1];
+ const b=$("#fBtn");b.textContent=dentro?"Fichar salida":"Fichar entrada";b.classList.toggle("out",!!dentro);
+ let w=0;for(const x of t){const a=tm(x[0]),c=tm(x[1]);if(a!=null&&c!=null&&c>a)w+=c-a}
+ if(dentro){const n=tm(nowHM()),a=tm(last[0]);if(n>a)w+=n-a}
+ $("#fHoy").innerHTML=t.length?"Hoy: "+t.map(x=>esc(x[0])+"–"+(x[1]?esc(x[1]):"…")).join(" · ")+" · <b>"+hd(w)+" h</b>":"Hoy aún no has fichado";
+ $("#fUndo").hidden=!(lastMark&&lastMark.k===k&&Date.now()-lastMark.at<10*60000);
+}
+$("#fBtn").onclick=()=>{
+ const k=nowKey(),hm=nowHM(),r=days[k]=Object.assign({t:[]},days[k]);r.t=(r.t||[]).map(x=>[...x]);
+ const last=r.t[r.t.length-1];
+ if(last&&last[0]&&!last[1]){
+  if(tm(hm)<=tm(last[0])){st("Acabas de fichar la entrada: espera al menos un minuto.");return}
+  last[1]=hm;lastMark={k,at:Date.now(),was:"out"};st("Salida fichada a las "+hm+".");
+ }else{
+  if(last&&last[1]===hm){st("Acabas de fichar la salida: espera al menos un minuto.");return}
+  r.t.push([hm,""]);lastMark={k,at:Date.now(),was:"in"};st("Entrada fichada a las "+hm+".");
+ }
+ const d=parse(k);if(d.getFullYear()!==vy||d.getMonth()!==vm){vy=d.getFullYear();vm=d.getMonth()}
+ save(k);
+};
+$("#fUndo").onclick=()=>{
+ if(!lastMark)return;const k=lastMark.k,r=days[k]=Object.assign({t:[]},days[k]);r.t=(r.t||[]).map(x=>[...x]);
+ const last=r.t[r.t.length-1];if(!last)return;
+ if(lastMark.was==="out")last[1]="";else r.t.pop();
+ lastMark=null;st("Último fichaje deshecho.");save(k);
+};
+setInterval(renderFich,30000);
+const _render=render;render=function(){_render();renderFich()};
+$("#bkCopy").onclick=async()=>{const t=JSON.stringify({days,meses,cfg});$("#bkTxt").value=t;$("#bkTxt").select();try{await navigator.clipboard.writeText(t);st("Datos copiados.")}catch(_){st("Texto seleccionado: cópialo a mano.")}window.scrollTo(0,0)};
+$("#bkLoad").onclick=()=>{try{const o=JSON.parse($("#bkTxt").value);if(!o||typeof o.days!=="object")throw 0;days=o.days;meses=o.meses||{};cfg=Object.assign(cfg,o.cfg||{});render();st("Datos restaurados.")}catch(_){st("Ese texto no es una copia válida.")}window.scrollTo(0,0)};
+render();
+if(location.hash==="#fichar")$("#fBtn").focus();
+
+// --- datos guardados ---
+(async()=>{
+ db=await claude.use("db");
+ if(!db){return}
+ const tmo=setTimeout(()=>st("Tardando en cargar los datos guardados…"),10000);
+ db.collection("dias").onSnapshot(snap=>{clearTimeout(tmo);if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;const n={};snap.docs.forEach(d=>n[d.id]=d.data());for(const k of pendK){if(days[k])n[k]=days[k];else delete n[k]}days=n;if($("#st").textContent.startsWith("Tardando"))st("");render()},err=>{clearTimeout(tmo);st("No pude cargar los datos guardados.")});
+ db.collection("meses").onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;const n={};snap.docs.forEach(d=>n[d.id]=d.data());meses=n;render()},()=>{});
+ db.doc("ajustes/general").onSnapshot(s=>{if(s.exists){cfg=Object.assign({},cfg,s.data());render()}},()=>{});
+})();
+}
+</script>
+</body>
+</html>
