@@ -463,10 +463,24 @@ $("#fUndo").onclick=()=>{
  lastMark=null;st("Último fichaje deshecho.");save(k);
 };
 setInterval(renderFich,30000);
-const _render=render;render=function(){_render();renderFich()};
+const _render=render;render=function(){_render();renderFich();reportWidget()};
+// --- widget del móvil ---
+function reportWidget(){if(!window.Android)return;const k=nowKey(),t=(days[k]?.t)||[],l=t[t.length-1];const open=!!(l&&l[0]&&!l[1]);const lh=l?(open?l[0]:(l[1]||l[0])):"";try{Android.setState(k,open,lh)}catch(_){}}
+window.syncWidget=function(){
+ if(!window.Android)return;let p=[];try{p=JSON.parse(Android.takePending()||"[]")}catch(_){}
+ const touched=new Set();
+ for(const s of p){const[d,hm,kind]=String(s).split(" ");if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||!/^\d{2}:\d{2}$/.test(hm||""))continue;
+  const r=days[d]=Object.assign({t:[]},days[d]);r.t=(r.t||[]).map(x=>[...x]);const l=r.t[r.t.length-1],abierto=l&&l[0]&&!l[1];
+  if(kind==="out"){if(abierto)l[1]=hm;else r.t.push(["",hm])}else if(!abierto)r.t.push([hm,""]);
+  touched.add(d)}
+ if(touched.size){for(const d of touched)save(d);st(p.length+" fichaje(s) del widget añadidos.")}
+ reportWidget();
+};
 $("#bkCopy").onclick=async()=>{const t=JSON.stringify({days,meses,cfg});$("#bkTxt").value=t;$("#bkTxt").select();try{await navigator.clipboard.writeText(t);st("Datos copiados.")}catch(_){st("Texto seleccionado: cópialo a mano.")}window.scrollTo(0,0)};
 $("#bkLoad").onclick=()=>{try{const o=JSON.parse($("#bkTxt").value);if(!o||typeof o.days!=="object")throw 0;days=o.days;meses=o.meses||{};cfg=Object.assign(cfg,o.cfg||{});render();st("Datos restaurados.")}catch(_){st("Ese texto no es una copia válida.")}window.scrollTo(0,0)};
 render();
+syncWidget();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncWidget()});
 if(location.hash==="#fichar")$("#fBtn").focus();
 
 // --- datos guardados ---
